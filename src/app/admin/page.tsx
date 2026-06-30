@@ -24,10 +24,11 @@ import {
   getAllAppointmentsAdminAction, 
   updateAppointmentStatusAction, 
   getServicesAction,
-  getBusinessHoursAction
+  getBusinessHoursAction,
+  getAddonsAction
 } from "../actions/booking";
 import { logoutAction } from "../actions/auth";
-import { Appointment, Service, BusinessHour } from "@/lib/db";
+import { Appointment, Service, BusinessHour, Addon } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 // Sub-componentes
@@ -41,6 +42,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<"dashboard" | "appointments" | "services" | "hours" | "clients">("dashboard");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [addons, setAddons] = useState<Addon[]>([]);
   const [businessHours, setBusinessHours] = useState<BusinessHour[]>([]);
   
   const [loading, setLoading] = useState(true);
@@ -65,10 +67,11 @@ export default function AdminPage() {
     setError("");
     
     // Ejecutar llamadas en paralelo
-    const [resApps, resServices, resHours] = await Promise.all([
+    const [resApps, resServices, resHours, resAddons] = await Promise.all([
       getAllAppointmentsAdminAction(),
       getServicesAction(),
-      getBusinessHoursAction()
+      getBusinessHoursAction(),
+      getAddonsAction()
     ]);
 
     if (resApps.success && resApps.appointments) {
@@ -83,6 +86,10 @@ export default function AdminPage() {
 
     if (resHours.success && resHours.businessHours) {
       setBusinessHours(resHours.businessHours);
+    }
+
+    if (resAddons.success && resAddons.addons) {
+      setAddons(resAddons.addons);
     }
 
     setLoading(false);
@@ -168,8 +175,11 @@ export default function AdminPage() {
     });
   };
 
-  const formatCLP = (val: number) => {
-    return "$" + val.toLocaleString("es-CL");
+  const formatCLP = (val: any) => {
+    if (val === undefined || val === null) return "$0";
+    const num = typeof val === "number" ? val : Number(String(val).replace(/[^0-9.-]+/g, ""));
+    if (isNaN(num)) return "$0";
+    return "$" + num.toLocaleString("es-CL");
   };
 
   return (
@@ -181,7 +191,7 @@ export default function AdminPage() {
           {/* Logo */}
           <div className="flex flex-col border-b border-[#F9F6F0]/10 pb-6">
             <span className="font-serif text-xl tracking-[0.15em] uppercase font-bold text-[#F9F6F0]">
-              Cinthia Nails
+              Manicura & Mirada
             </span>
             <span className="text-[8px] tracking-[0.2em] text-[#C5A880] uppercase font-semibold leading-none mt-1.5">
               Gestión de Negocio
@@ -312,7 +322,7 @@ export default function AdminPage() {
             <>
               {/* TAB 1: DASHBOARD */}
               {activeTab === "dashboard" && (
-                <Dashboard appointments={appointments} />
+                <Dashboard appointments={appointments} addons={addons} />
               )}
 
               {/* TAB 2: CITAS (Gestiòn y listado ampliado) */}
@@ -419,9 +429,11 @@ export default function AdminPage() {
                               const basePrice = app.service?.price || 0;
                               let extra = 0;
                               if (app.adicionales) {
-                                if (app.adicionales.includes("Francesa")) extra += 3000;
-                                if (app.adicionales.includes("Degradé")) extra += 7000;
-                                if (app.adicionales.includes("Retiro")) extra += 5000;
+                                const selectedNames = app.adicionales.split(", ").map(s => s.trim().toLowerCase());
+                                selectedNames.forEach(name => {
+                                  const addon = addons.find(a => a.name.toLowerCase() === name);
+                                  if (addon) extra += addon.price;
+                                });
                               }
                               const appTotal = basePrice + extra;
 
@@ -503,7 +515,7 @@ export default function AdminPage() {
 
               {/* TAB 3: CRUD DE SERVICIOS */}
               {activeTab === "services" && (
-                <ServicesCrud services={services} onRefresh={loadAllData} />
+                <ServicesCrud services={services} addons={addons} onRefresh={loadAllData} />
               )}
 
               {/* TAB 4: CONFIGURACIÓN DE HORARIOS */}
@@ -513,7 +525,7 @@ export default function AdminPage() {
 
               {/* TAB 5: CRM DE CLIENTES */}
               {activeTab === "clients" && (
-                <CrmClients appointments={appointments} />
+                <CrmClients appointments={appointments} addons={addons} />
               )}
             </>
           )}
@@ -524,6 +536,7 @@ export default function AdminPage() {
       {isManualBookingOpen && (
         <ManualBooking
           services={services}
+          addons={addons}
           onClose={() => setIsManualBookingOpen(false)}
           onSuccess={() => {
             loadAllData();

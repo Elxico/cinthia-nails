@@ -294,7 +294,7 @@ export default function WebGLHero() {
       {!isLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#F9F6F0] transition-opacity duration-500">
           <div className="flex flex-col items-center gap-3">
-            <span className="font-serif italic text-2xl tracking-widest text-[#C5A880] animate-pulse">CINTHIA NAILS</span>
+            <span className="font-serif italic text-2xl tracking-widest text-[#C5A880] animate-pulse">MANICURA & MIRADA</span>
             <div className="w-16 h-[1px] bg-[#C5A880]/30 overflow-hidden">
               <div className="w-8 h-full bg-[#C5A880] animate-[loading_1.5s_infinite_linear]" />
             </div>

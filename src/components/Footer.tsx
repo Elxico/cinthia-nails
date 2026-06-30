@@ -72,7 +72,7 @@ export default function Footer() {
           {/* Columna 1: Branding y Concepto */}
           <div className="footer-fade">
             <span className="font-serif text-2xl tracking-[0.2em] block mb-6 text-[#F9F6F0] whitespace-nowrap">
-              Cinthia Nails
+              Manicura & Mirada
             </span>
             <p className="text-[#7C766E] font-light text-sm leading-relaxed max-w-xs">
               Servicio exclusivo de esmaltado profesional y manicura meticulosa de alta gama. Un espacio concebido para realzar tu belleza natural en Quilpué, Valparaíso.
@@ -141,7 +141,7 @@ export default function Footer() {
         {/* Línea inferior y Copyright */}
         <div className="border-t border-[#EAE5DB]/10 pt-8 flex flex-col md:flex-row items-center justify-between text-xs tracking-widest text-[#7C766E] gap-4">
           <div className="footer-fade">
-            &copy; {new Date().getFullYear()} CINTHIA NAILS. TODOS LOS DERECHOS RESERVADOS.
+            &copy; {new Date().getFullYear()} MANICURA & MIRADA. TODOS LOS DERECHOS RESERVADOS.
           </div>
           
           <div className="footer-fade flex gap-8">

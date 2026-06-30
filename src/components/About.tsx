@@ -68,7 +68,7 @@ export default function About() {
               <Image
                 ref={imageRef}
                 src="/trabajos/unas-4.jpeg"
-                alt="Resultado de esmaltado profesional y manicura en Cinthia Nails"
+                alt="Resultado de esmaltado profesional y manicura en Manicura & Mirada"
                 fill
                 sizes="(max-w-768px) 100vw, 50vw"
                 className="object-cover scale-125"
@@ -96,7 +96,7 @@ export default function About() {
             
             <div className="space-y-6 text-[#7C766E] font-light text-base md:text-lg leading-relaxed">
               <p className="about-animate">
-                En Cinthia Nails, entiendo el cuidado de manos y pies no como una simple rutina estética, sino como un ritual de bienestar y precisión. Me dedico de forma personalizada al esmaltado profesional de alta precisión, garantizando que cada detalle refleje elegancia y serenidad.
+                En Manicura & Mirada, entiendo el cuidado de manos y pies no como una simple rutina estética, sino como un ritual de bienestar y precisión. Me dedico de forma personalizada al esmaltado profesional de alta precisión, garantizando que cada detalle refleje elegancia y serenidad.
               </p>
               <p className="about-animate">
                 Combino técnicas avanzadas de nivelación de uña natural con productos seleccionados de máxima calidad para potenciar la salud y estética de tus manos y pies, en un ambiente libre de prisa y con atención exclusiva.

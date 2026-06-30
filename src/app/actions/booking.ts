@@ -8,14 +8,21 @@ import {
   createAppointment, 
   getAllAppointmentsAdmin, 
   updateAppointmentStatus, 
+  updateAppointmentGoogleEventId,
   createService,
   updateService,
   deleteService,
   updateBusinessHours,
+  getAddons,
+  createAddon,
+  updateAddon,
+  deleteAddon,
   Service,
-  BusinessHour
+  BusinessHour,
+  Addon
 } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import { insertGoogleEvent, updateGoogleEvent, deleteGoogleEvent } from "@/lib/google-calendar";
 
 // Helper: verificar si el usuario es administrador autenticado
 async function verifyAdminAuth() {
@@ -175,6 +182,27 @@ export async function createAppointmentAction(data: {
       status: isManual ? "confirmed" : "pending"
     });
 
+    // Intentar insertar evento en Google Calendar de manera resiliente
+    try {
+      const googleEventId = await insertGoogleEvent({
+        customerName,
+        customerPhone,
+        customerEmail,
+        date,
+        startTime,
+        duration: service.duration,
+        serviceName: service.name,
+        adicionales: adicionales || "",
+      });
+
+      if (googleEventId) {
+        newAppointment.google_event_id = googleEventId;
+        await updateAppointmentGoogleEventId(newAppointment.id, googleEventId);
+      }
+    } catch (gcalError) {
+      console.error("⚠️ Error intentando sincronizar con Google Calendar:", gcalError);
+    }
+
     // 3. Formatear la fecha para el correo
     const [year, month, day] = date.split("-").map(Number);
     const dateObj = new Date(year, month - 1, day);
@@ -185,13 +213,13 @@ export async function createAppointmentAction(data: {
       day: "numeric",
     });
 
-    const formattedPrice = "$" + service.price.toLocaleString("es-CL");
+    const formattedPrice = "$" + (typeof service.price === "number" ? service.price : Number(String(service.price).replace(/[^0-9.-]+/g, ""))).toLocaleString("es-CL");
 
     // 4. Enviar correo de confirmación al cliente
     const emailHtml = `
       <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #F9F6F0; color: #1C1B19; padding: 40px 20px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #EAE5DB;">
         <div style="text-align: center; margin-bottom: 30px;">
-          <h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 300; tracking: 0.15em; margin: 0; color: #1C1B19; text-transform: uppercase;">Cinthia Nails</h2>
+          <h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 300; tracking: 0.15em; margin: 0; color: #1C1B19; text-transform: uppercase;">Manicura & Mirada</h2>
           <p style="font-size: 10px; tracking: 0.2em; text-transform: uppercase; color: #7C766E; margin-top: 5px;">Manicura & Pedicura de Lujo</p>
           <div style="width: 40px; h-height: 1px; background-color: #C5A880; margin: 15px auto 0 auto;"></div>
         </div>
@@ -237,7 +265,7 @@ export async function createAppointmentAction(data: {
         </div>
 
         <div style="text-align: center; margin-top: 30px; font-size: 12px; color: #7C766E;">
-          <p>&copy; ${new Date().getFullYear()} Cinthia Nails. Todos los derechos reservados.</p>
+          <p>&copy; ${new Date().getFullYear()} Manicura & Mirada. Todos los derechos reservados.</p>
         </div>
       </div>
     `;
@@ -245,7 +273,7 @@ export async function createAppointmentAction(data: {
     // Enviar el correo de forma asíncrona
     await sendEmail({
       to: customerEmail,
-      subject: `Reserva Confirmada - ${service.name} en Cinthia Nails`,
+      subject: `Reserva Confirmada - ${service.name} en Manicura & Mirada`,
       html: emailHtml,
     });
 
@@ -292,8 +320,40 @@ export async function updateAppointmentStatusAction(
 ) {
   try {
     await verifyAdminAuth();
+    
+    // Obtener detalles completos de la cita para la duración y nombre del servicio
+    const allApps = await getAllAppointmentsAdmin();
+    const appWithDetails = allApps.find(a => a.id === id);
+    
     const updated = await updateAppointmentStatus(id, status);
+    
     if (updated) {
+      // Sincronizar cambios en Google Calendar si la cita tiene un ID de evento
+      if (updated.google_event_id) {
+        if (status === "cancelled") {
+          try {
+            await deleteGoogleEvent(updated.google_event_id);
+          } catch (e) {
+            console.error("⚠️ Error al eliminar evento en Google Calendar:", e);
+          }
+        } else if (appWithDetails && appWithDetails.service) {
+          try {
+            await updateGoogleEvent(updated.google_event_id, {
+              customerName: updated.customer_name,
+              customerPhone: updated.customer_phone,
+              customerEmail: updated.customer_email,
+              date: updated.date,
+              startTime: updated.start_time,
+              duration: appWithDetails.service.duration,
+              serviceName: appWithDetails.service.name,
+              adicionales: updated.adicionales || "",
+            });
+          } catch (e) {
+            console.error("⚠️ Error al actualizar evento en Google Calendar:", e);
+          }
+        }
+      }
+      
       return { success: true, appointment: updated };
     }
     return { success: false, error: "Cita no encontrada" };
@@ -375,5 +435,66 @@ export async function getBusinessHoursAction() {
   } catch (error: any) {
     console.error("Error en getBusinessHoursAction:", error);
     return { success: false, error: error.message || "Error al obtener horarios comerciales" };
+  }
+}
+
+/**
+ * Server Action: Obtiene todos los adicionales.
+ */
+export async function getAddonsAction() {
+  try {
+    const addons = await getAddons();
+    return { success: true, addons };
+  } catch (error: any) {
+    console.error("Error en getAddonsAction:", error);
+    return { success: false, error: error.message || "Error al obtener adicionales", addons: [] };
+  }
+}
+
+/**
+ * Server Action: Crear un nuevo adicional (Admin).
+ */
+export async function createAddonAction(data: Omit<Addon, "id">) {
+  try {
+    await verifyAdminAuth();
+    const newAddon = await createAddon(data);
+    return { success: true, addon: newAddon };
+  } catch (error: any) {
+    console.error("Error en createAddonAction:", error);
+    return { success: false, error: error.message || "Error al crear el adicional" };
+  }
+}
+
+/**
+ * Server Action: Actualizar un adicional existente (Admin).
+ */
+export async function updateAddonAction(id: string, data: Omit<Addon, "id">) {
+  try {
+    await verifyAdminAuth();
+    const updated = await updateAddon(id, data);
+    if (updated) {
+      return { success: true, addon: updated };
+    }
+    return { success: false, error: "Adicional no encontrado" };
+  } catch (error: any) {
+    console.error("Error en updateAddonAction:", error);
+    return { success: false, error: error.message || "Error al actualizar el adicional" };
+  }
+}
+
+/**
+ * Server Action: Eliminar un adicional (Admin).
+ */
+export async function deleteAddonAction(id: string) {
+  try {
+    await verifyAdminAuth();
+    const success = await deleteAddon(id);
+    if (success) {
+      return { success: true };
+    }
+    return { success: false, error: "Adicional no encontrado o no se pudo eliminar" };
+  } catch (error: any) {
+    console.error("Error en deleteAddonAction:", error);
+    return { success: false, error: error.message || "Error al eliminar el adicional" };
   }
 }

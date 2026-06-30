@@ -46,7 +46,7 @@ export default function HeroOverlay() {
         <span key={idx} className="inline-block overflow-hidden mr-[0.25em] py-1">
           <span
             className={`inline-block translate-y-[110%] hero-word ${
-              isItalic ? "font-serif italic capitalize tracking-normal text-[#C5A880]" : ""
+              isItalic ? "font-serif italic font-semibold capitalize tracking-normal text-[#1C1B19]" : ""
             }`}
           >
             {word}
@@ -59,12 +59,12 @@ export default function HeroOverlay() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full min-h-screen flex flex-col justify-end pb-24 md:pb-32 px-6 md:px-12 max-w-7xl mx-auto z-10 pointer-events-none"
+      className="relative w-full min-h-screen flex flex-col justify-end pt-28 pb-24 md:pb-32 px-6 md:px-12 max-w-7xl mx-auto z-10 pointer-events-none"
     >
       <div className="max-w-4xl text-[#1C1B19]">
         {/* Etiqueta superior */}
-        <div className="hero-fade opacity-0 translate-y-4 mb-6 text-xs uppercase tracking-[0.2em] text-[#C5A880] font-semibold">
-          CINTHIA NAILS • Esmaltado Profesional & Manicura de Lujo
+        <div className="hero-fade opacity-0 translate-y-4 mb-6 text-xs uppercase tracking-[0.2em] text-[#6E4D25] font-semibold">
+          ESTUDIO DE BELLEZA • ESMALTADO & MANICURA DE ALTA GAMA
         </div>
 
         {/* Título editorial gigante */}
@@ -82,7 +82,7 @@ export default function HeroOverlay() {
 
         {/* Subtítulo y CTA */}
         <div className="max-w-md mt-6">
-          <p className="hero-fade opacity-0 translate-y-6 text-[#7C766E] text-base md:text-lg leading-relaxed font-light mb-8">
+          <p className="hero-fade opacity-0 translate-y-6 text-[#2C2A29] text-base md:text-lg leading-relaxed font-normal mb-8">
             Servicio profesional especializado en el esmaltado y manicura meticulosa de alta gama en Quilpué, Valparaíso, concebido para realzar tu esencia natural.
           </p>
           

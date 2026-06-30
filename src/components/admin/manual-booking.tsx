@@ -1,17 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Service } from "@/lib/db";
+import { Service, Addon } from "@/lib/db";
 import { getAvailableSlotsAction, createAppointmentAction } from "@/app/actions/booking";
 import { X, Calendar as CalendarIcon, Clock, User, Mail, Phone, CheckCircle, AlertCircle } from "lucide-react";
 
 interface ManualBookingProps {
   services: Service[];
+  addons: Addon[];
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function ManualBooking({ services, onClose, onSuccess }: ManualBookingProps) {
+export default function ManualBooking({ services, addons, onClose, onSuccess }: ManualBookingProps) {
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -26,11 +27,7 @@ export default function ManualBooking({ services, onClose, onSuccess }: ManualBo
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const ADDONS = [
-    { name: "Francesa", price: 3000 },
-    { name: "Degradé", price: 7000 },
-    { name: "Retiro", price: 5000 },
-  ];
+
 
   // Fetch slot availability when service or date changes
   useEffect(() => {
@@ -200,9 +197,9 @@ export default function ManualBooking({ services, onClose, onSuccess }: ManualBo
               Servicios Adicionales (Opcional)
             </label>
             <div className="flex flex-wrap gap-3">
-              {ADDONS.map((addon) => (
+              {addons.map((addon) => (
                 <label
-                  key={addon.name}
+                  key={addon.id}
                   className={`flex items-center gap-2 px-3.5 py-2 border rounded-lg cursor-pointer transition-all duration-300 text-xs font-medium uppercase tracking-wider ${
                     selectedAddons.includes(addon.name)
                       ? "border-[#C5A880] bg-[#C5A880]/5 text-[#1C1B19]"

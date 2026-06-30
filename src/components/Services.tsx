@@ -43,24 +43,15 @@ export default function Services() {
         ease: "power3.out",
       });
 
-      // Animación en cascada elegante para cada servicio en la lista
-      gsap.from(".service-item", {
-        scrollTrigger: {
-          trigger: ".services-list",
-          start: "top 80%",
-        },
-        opacity: 0,
-        y: 40,
-        stagger: 0.15,
-        duration: 1.2,
-        ease: "power3.out",
-      });
     },
     { scope: containerRef, dependencies: [loading, services] }
   );
 
-  const formatCLP = (val: number) => {
-    return "$" + val.toLocaleString("es-CL");
+  const formatCLP = (val: any) => {
+    if (val === undefined || val === null) return "$0";
+    const num = typeof val === "number" ? val : Number(String(val).replace(/[^0-9.-]+/g, ""));
+    if (isNaN(num)) return "$0";
+    return "$" + num.toLocaleString("es-CL");
   };
 
   return (
@@ -107,28 +98,39 @@ export default function Services() {
               </div>
             ) : (
               <div className="divide-y divide-[#EAE5DB]">
-                {services.map((service, index) => (
+                 {services.map((service, index) => (
                   <div
                     key={service.id}
-                    className="service-item py-8 md:py-12 flex flex-col md:flex-row md:items-start justify-between gap-6 group hover:px-4 transition-all duration-500 rounded-lg"
+                    style={{ animationDelay: `${index * 0.08}s` }}
+                    className="service-item service-item-animate py-8 md:py-12 flex flex-col md:flex-row md:items-start justify-between gap-4 md:gap-6 group hover:px-4 transition-all duration-500 rounded-lg"
                   >
                     {/* Número e Información Principal */}
-                    <div className="flex gap-6 md:gap-10 items-start max-w-2xl">
-                      <span className="font-serif text-sm text-[#C5A880] pt-1">
+                    <div className="flex gap-6 md:gap-10 items-start flex-1 min-w-0">
+                      <span className="font-serif text-sm text-[#C5A880] pt-1 shrink-0">
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                      <div>
-                        <h3 className="text-2xl md:text-3xl font-light text-[#1C1B19] group-hover:text-[#C5A880] transition-colors duration-300 mb-4">
-                          {service.name}
-                        </h3>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-baseline gap-4 mb-2">
+                          <h3 className="text-2xl md:text-3xl font-light text-[#1C1B19] group-hover:text-[#C5A880] transition-colors duration-300">
+                            {service.name}
+                          </h3>
+                          {/* Precio en móvil (inline con el título) */}
+                          <span className="font-serif text-lg text-[#1C1B19] md:hidden shrink-0">
+                            {formatCLP(service.price)}
+                          </span>
+                        </div>
                         <p className="text-[#7C766E] font-light leading-relaxed text-sm md:text-base">
                           {service.desc}
                         </p>
+                        {/* Duración en móvil (debajo de la descripción) */}
+                        <span className="text-xs uppercase tracking-widest text-[#7C766E] md:hidden block mt-1.5">
+                          {service.duration} min
+                        </span>
                       </div>
                     </div>
 
-                    {/* Duración y Precio */}
-                    <div className="flex flex-row md:flex-col md:items-end justify-between items-center pt-2 md:pt-1 pl-12 md:pl-0 shrink-0 gap-2">
+                    {/* Duración y Precio en Desktop */}
+                    <div className="hidden md:flex md:flex-col md:items-end justify-between items-center pt-1 shrink-0 gap-2">
                       <span className="text-xs uppercase tracking-widest text-[#7C766E]">
                         {service.duration} min
                       </span>

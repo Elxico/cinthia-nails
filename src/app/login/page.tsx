@@ -54,7 +54,7 @@ export default function LoginPage() {
               ACCESO INTERNO
             </span>
             <h2 className="font-serif text-3xl font-light text-[#1C1B19] tracking-wider uppercase">
-              Cinthia Nails
+              Manicura & Mirada
             </h2>
             <div className="w-10 h-[1px] bg-[#C5A880]/60 mx-auto mt-4" />
           </div>
@@ -128,7 +128,7 @@ export default function LoginPage() {
 
       {/* Footer */}
       <div className="text-center text-[10px] tracking-widest text-[#7C766E] uppercase">
-        &copy; {new Date().getFullYear()} CINTHIA NAILS. RESERVADO PARA ADMINISTRACIÓN.
+        &copy; {new Date().getFullYear()} MANICURA & MIRADA. RESERVADO PARA ADMINISTRACIÓN.
       </div>
     </div>
   );

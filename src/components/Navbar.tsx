@@ -24,7 +24,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between">
         <a href="#" className="flex flex-col group hover:opacity-90 transition-opacity">
           <span className="font-serif text-lg md:text-2xl tracking-[0.15em] text-[#1C1B19] whitespace-nowrap uppercase">
-            Cinthia Nails
+            Manicura & Mirada
           </span>
           <span className="hidden sm:inline-block text-[8px] md:text-[10px] tracking-[0.2em] uppercase text-[#7C766E] font-semibold leading-none mt-1.5 transition-colors group-hover:text-[#C5A880] whitespace-nowrap">
             Esmaltado Profesional & Manicura de Lujo

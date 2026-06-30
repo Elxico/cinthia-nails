@@ -104,11 +104,13 @@ async function main() {
           customer_phone TEXT NOT NULL,
           status TEXT NOT NULL DEFAULT 'pending',
           adicionales TEXT DEFAULT '',
+          google_event_id TEXT DEFAULT '',
           created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
       );
 
-      -- Si la tabla ya existe, nos aseguramos de agregar la columna adicionales
+      -- Si la tabla ya existe, nos aseguramos de agregar las columnas
       ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS adicionales TEXT DEFAULT '';
+      ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS google_event_id TEXT DEFAULT '';
 
       -- Habilitar Row Level Security (RLS)
       ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
@@ -141,6 +143,26 @@ async function main() {
 
       DROP POLICY IF EXISTS "Permitir gestion total de citas a admin" ON public.appointments;
       CREATE POLICY "Permitir gestion total de citas a admin" ON public.appointments
+          FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+      -- Crear tabla de adicionales (addons) si no existe
+      CREATE TABLE IF NOT EXISTS public.addons (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name TEXT NOT NULL UNIQUE,
+          price INTEGER NOT NULL DEFAULT 0,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+      );
+
+      -- Habilitar Row Level Security (RLS)
+      ALTER TABLE public.addons ENABLE ROW LEVEL SECURITY;
+
+      -- Addons RLS
+      DROP POLICY IF EXISTS "Permitir lectura publica de adicionales" ON public.addons;
+      CREATE POLICY "Permitir lectura publica de adicionales" ON public.addons
+          FOR SELECT USING (true);
+
+      DROP POLICY IF EXISTS "Permitir gestion de adicionales a admin" ON public.addons;
+      CREATE POLICY "Permitir gestion de adicionales a admin" ON public.addons
           FOR ALL TO authenticated USING (true) WITH CHECK (true);
     `;
 
@@ -186,6 +208,18 @@ async function main() {
     `;
     await pgClient.query(seedHours);
     console.log("✅ Horarios comerciales sembrados.");
+
+    // Sembrar adicionales (addons)
+    const seedAddons = `
+      INSERT INTO public.addons (name, price) VALUES
+      ('Francesa', 3000),
+      ('Degradé', 7000),
+      ('Retiro', 5000)
+      ON CONFLICT (name) DO UPDATE SET
+        price = EXCLUDED.price;
+    `;
+    await pgClient.query(seedAddons);
+    console.log("✅ Adicionales sembrados.");
 
     // Sembrar citas de ejemplo para mostrar huecos ocupados y estadísticas reales
     const { rows: dbServices } = await pgClient.query("SELECT id, name FROM public.services");

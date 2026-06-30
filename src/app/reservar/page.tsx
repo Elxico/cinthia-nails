@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Calendar, Clock, User, Mail, Phone, ChevronRight, ChevronLeft, Check, Sparkles } from "lucide-react";
-import { getServicesAction, getAvailableSlotsAction, createAppointmentAction } from "../actions/booking";
-import { Service } from "@/lib/db";
+import { getServicesAction, getAvailableSlotsAction, createAppointmentAction, getAddonsAction } from "../actions/booking";
+import { Service, Addon } from "@/lib/db";
 
 // Helper para formatear fechas en YYYY-MM-DD
 function formatDateString(date: Date): string {
@@ -25,13 +25,8 @@ export default function ReservarPage() {
   const [selectedTime, setSelectedTime] = useState<string>("");
   
   // Adicionales
+  const [addons, setAddons] = useState<Addon[]>([]);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
-
-  const ADDONS = [
-    { name: "Francesa", price: 3000, label: "Francesa (+$3.000)" },
-    { name: "Degradé", price: 7000, label: "Degradé (+$7.000)" },
-    { name: "Retiro", price: 5000, label: "Retiro (+$5.000)" },
-  ];
 
   // Disponibilidad de horas
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
@@ -49,18 +44,26 @@ export default function ReservarPage() {
   // Estado del calendario (mes actual)
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
-  // Cargar servicios en mount
+  // Cargar servicios y adicionales en mount
   useEffect(() => {
-    async function loadServices() {
-      const res = await getServicesAction();
-      if (res.success && res.services) {
-        setServices(res.services);
+    async function loadData() {
+      const [resServices, resAddons] = await Promise.all([
+        getServicesAction(),
+        getAddonsAction()
+      ]);
+      
+      if (resServices.success && resServices.services) {
+        setServices(resServices.services);
       } else {
         setError("No se pudieron cargar los servicios. Por favor, recarga la página.");
       }
       setLoadingServices(false);
+
+      if (resAddons.success && resAddons.addons) {
+        setAddons(resAddons.addons);
+      }
     }
-    loadServices();
+    loadData();
   }, []);
 
   // Recalcular horas disponibles cuando cambie el servicio o la fecha seleccionada
@@ -146,19 +149,22 @@ export default function ReservarPage() {
   const getPrices = () => {
     if (!selectedService) return { base: 0, addons: 0, total: 0 };
     const base = Number(selectedService.price) || 0;
-    const addons = selectedAddons.reduce((sum, name) => {
-      const addon = ADDONS.find((a) => a.name === name);
+    const addonsPrice = selectedAddons.reduce((sum, name) => {
+      const addon = addons.find((a) => a.name === name);
       return sum + (addon ? addon.price : 0);
     }, 0);
     return {
       base,
-      addons,
-      total: base + addons,
+      addons: addonsPrice,
+      total: base + addonsPrice,
     };
   };
 
-  const formatCLP = (val: number) => {
-    return "$" + val.toLocaleString("es-CL");
+  const formatCLP = (val: any) => {
+    if (val === undefined || val === null) return "$0";
+    const num = typeof val === "number" ? val : Number(String(val).replace(/[^0-9.-]+/g, ""));
+    if (isNaN(num)) return "$0";
+    return "$" + num.toLocaleString("es-CL");
   };
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
@@ -204,7 +210,7 @@ export default function ReservarPage() {
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
           <Link href="/" className="flex flex-col">
             <span className="font-serif text-lg tracking-[0.15em] text-[#1C1B19] uppercase font-semibold">
-              Cinthia Nails
+              Manicura & Mirada
             </span>
             <span className="text-[8px] tracking-[0.2em] text-[#7C766E] uppercase font-semibold leading-none mt-1">
               Manicura & Pedicura Profesional
@@ -467,9 +473,9 @@ export default function ReservarPage() {
               </h3>
               
               <div className="space-y-3">
-                {ADDONS.map((addon) => (
+                {addons.map((addon) => (
                   <label
-                    key={addon.name}
+                    key={addon.id}
                     className={`flex items-center justify-between p-3.5 rounded-lg border cursor-pointer transition-all duration-300 ${
                       selectedAddons.includes(addon.name)
                         ? "border-[#C5A880] bg-[#C5A880]/5"

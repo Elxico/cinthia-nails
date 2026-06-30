@@ -17,12 +17,12 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Cinthia Nails | Manicura & Pedicura Premium",
+  title: "Manicura & Mirada | Estética & Manicura Premium",
   description:
     "Estudio especializado de esmaltado profesional y manicura de alta gama. Belleza, cosmética y cuidado de pies y manos en Quilpué, Valparaíso.",
-  keywords: ["cinthia nails", "manicura quilpue", "esmaltado permanente", "nivelacion uñas", "pedicura valparaiso", "pies permanente", "chile nails", "lujo calmado"],
+  keywords: ["manicura y mirada", "manicura quilpue", "esmaltado permanente", "nivelacion uñas", "pedicura valparaiso", "pies permanente", "chile nails", "lujo calmado"],
   openGraph: {
-    title: "Cinthia Nails | Manicura & Pedicura Premium",
+    title: "Manicura & Mirada | Estética & Manicura Premium",
     description: "Esmaltado profesional y manicura de alta gama en Quilpué, Valparaíso.",
     type: "website",
   },

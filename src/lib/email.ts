@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import fs from "fs/promises";
 import path from "path";
+import os from "os";
 
 const resendApiKey = process.env.RESEND_API_KEY;
 
@@ -41,8 +42,13 @@ export async function sendEmail({ to, subject, html }: EmailPayload): Promise<{ 
 
   // Fallback: Modo de desarrollo / Demo. Escribir email a un archivo de registro
   try {
-    const logsDir = path.join(process.cwd(), "src/data");
-    await fs.mkdir(logsDir, { recursive: true });
+    const isVercel = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+    const logsDir = isVercel ? os.tmpdir() : path.join(process.cwd(), "src/data");
+    
+    // Solo creamos el directorio si no estamos en Vercel (en Vercel /tmp siempre existe)
+    if (!isVercel) {
+      await fs.mkdir(logsDir, { recursive: true });
+    }
     
     const emailLogPath = path.join(logsDir, "email-logs.txt");
     const timestamp = new Date().toISOString();
@@ -56,7 +62,7 @@ ${html.replace(/<[^>]*>/g, " ")} // Versión texto plano simplificada
 =========================================\n\n`;
 
     await fs.appendFile(emailLogPath, logContent, "utf-8");
-    console.log(`[EMAIL SIMULADO] Correo enviado a ${to}. Registrado en: src/data/email-logs.txt`);
+    console.log(`[EMAIL SIMULADO] Correo enviado a ${to}. Registrado en: ${emailLogPath}`);
     return { success: true, id: `mock_email_${Math.random().toString(36).substr(2, 9)}` };
   } catch (error) {
     console.error("Error escribiendo log de correo simulado:", error);

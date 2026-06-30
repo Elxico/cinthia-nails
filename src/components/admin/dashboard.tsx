@@ -1,16 +1,19 @@
 "use client";
 
-import { Appointment, Service } from "@/lib/db";
+import { Appointment, Service, Addon } from "@/lib/db";
 import { DollarSign, Calendar, TrendingUp, Users, Percent, Sparkles, Clock } from "lucide-react";
 
 interface DashboardProps {
   appointments: Appointment[];
+  addons: Addon[];
 }
 
-export default function Dashboard({ appointments }: DashboardProps) {
-  // Helper to format currency
-  const formatCLP = (val: number) => {
-    return "$" + val.toLocaleString("es-CL");
+export default function Dashboard({ appointments, addons }: DashboardProps) {
+  const formatCLP = (val: any) => {
+    if (val === undefined || val === null) return "$0";
+    const num = typeof val === "number" ? val : Number(String(val).replace(/[^0-9.-]+/g, ""));
+    if (isNaN(num)) return "$0";
+    return "$" + num.toLocaleString("es-CL");
   };
 
   // Date parsing helpers
@@ -36,13 +39,15 @@ export default function Dashboard({ appointments }: DashboardProps) {
   // Helper to calculate total revenue of an appointment
   const getAppTotal = (app: Appointment) => {
     const base = app.service?.price || 0;
-    let addons = 0;
+    let extra = 0;
     if (app.adicionales) {
-      if (app.adicionales.includes("Francesa")) addons += 3000;
-      if (app.adicionales.includes("Degradé")) addons += 7000;
-      if (app.adicionales.includes("Retiro")) addons += 5000;
+      const selectedNames = app.adicionales.split(", ").map(s => s.trim().toLowerCase());
+      selectedNames.forEach(name => {
+        const addon = addons.find(a => a.name.toLowerCase() === name);
+        if (addon) extra += addon.price;
+      });
     }
-    return base + addons;
+    return base + extra;
   };
 
   // Filter lists

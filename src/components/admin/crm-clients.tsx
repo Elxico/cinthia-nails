@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Appointment } from "@/lib/db";
+import { Appointment, Addon } from "@/lib/db";
 import { ChevronDown, ChevronUp, Mail, Phone, Calendar, DollarSign, Sparkles } from "lucide-react";
 
 interface CrmClientsProps {
   appointments: Appointment[];
+  addons: Addon[];
 }
 
 interface ClientGroup {
@@ -17,24 +18,29 @@ interface ClientGroup {
   history: Appointment[];
 }
 
-export default function CrmClients({ appointments }: CrmClientsProps) {
+export default function CrmClients({ appointments, addons }: CrmClientsProps) {
   const [expandedEmail, setExpandedEmail] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const formatCLP = (val: number) => {
-    return "$" + val.toLocaleString("es-CL");
+  const formatCLP = (val: any) => {
+    if (val === undefined || val === null) return "$0";
+    const num = typeof val === "number" ? val : Number(String(val).replace(/[^0-9.-]+/g, ""));
+    if (isNaN(num)) return "$0";
+    return "$" + num.toLocaleString("es-CL");
   };
 
   // Helper to calculate total revenue of an appointment
   const getAppTotal = (app: Appointment) => {
     const base = app.service?.price || 0;
-    let addons = 0;
+    let extra = 0;
     if (app.adicionales) {
-      if (app.adicionales.includes("Francesa")) addons += 3000;
-      if (app.adicionales.includes("Degradé")) addons += 7000;
-      if (app.adicionales.includes("Retiro")) addons += 5000;
+      const selectedNames = app.adicionales.split(", ").map(s => s.trim().toLowerCase());
+      selectedNames.forEach(name => {
+        const addon = addons.find(a => a.name.toLowerCase() === name);
+        if (addon) extra += addon.price;
+      });
     }
-    return base + addons;
+    return base + extra;
   };
 
   // Group appointments by email

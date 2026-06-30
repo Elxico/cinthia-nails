@@ -1,29 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import { Service } from "@/lib/db";
-import { createServiceAction, updateServiceAction, deleteServiceAction } from "@/app/actions/booking";
+import { Service, Addon } from "@/lib/db";
+import { 
+  createServiceAction, 
+  updateServiceAction, 
+  deleteServiceAction,
+  createAddonAction,
+  updateAddonAction,
+  deleteAddonAction 
+} from "@/app/actions/booking";
 import { Edit, Trash2, Plus, Clock, DollarSign, X, Check, AlertCircle } from "lucide-react";
 
 interface ServicesCrudProps {
   services: Service[];
+  addons: Addon[];
   onRefresh: () => void;
 }
 
-export default function ServicesCrud({ services, onRefresh }: ServicesCrudProps) {
+export default function ServicesCrud({ services, addons, onRefresh }: ServicesCrudProps) {
+  const [activeSubTab, setActiveSubTab] = useState<"services" | "addons">("services");
+
+  // Service states
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+
+  // Addon states
+  const [editingAddon, setEditingAddon] = useState<Addon | null>(null);
+  const [isAddingAddon, setIsAddingAddon] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  // Form states
+  // Form states (Service)
   const [name, setName] = useState("");
   const [duration, setDuration] = useState(45);
   const [price, setPrice] = useState(20000);
   const [desc, setDesc] = useState("");
 
-  const formatCLP = (val: number) => {
-    return "$" + val.toLocaleString("es-CL");
+  // Form states (Addon)
+  const [addonName, setAddonName] = useState("");
+  const [addonPrice, setAddonPrice] = useState(5000);
+
+  const formatCLP = (val: any) => {
+    if (val === undefined || val === null) return "$0";
+    const num = typeof val === "number" ? val : Number(String(val).replace(/[^0-9.-]+/g, ""));
+    if (isNaN(num)) return "$0";
+    return "$" + num.toLocaleString("es-CL");
   };
 
   const handleOpenAdd = () => {
@@ -108,20 +131,129 @@ export default function ServicesCrud({ services, onRefresh }: ServicesCrudProps)
     }
   };
 
+  const handleOpenAddAddon = () => {
+    setAddonName("");
+    setAddonPrice(5000);
+    setError("");
+    setIsAddingAddon(true);
+  };
+
+  const handleOpenEditAddon = (a: Addon) => {
+    setEditingAddon(a);
+    setAddonName(a.name);
+    setAddonPrice(a.price);
+    setError("");
+  };
+
+  const handleAddAddonSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addonName || addonPrice === undefined) {
+      setError("Todos los campos obligatorios deben ser completados.");
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+
+    const res = await createAddonAction({
+      name: addonName,
+      price: Number(addonPrice),
+    });
+
+    if (res.success) {
+      onRefresh();
+      setIsAddingAddon(false);
+    } else {
+      setError(res.error || "No se pudo crear el adicional.");
+    }
+    setSubmitting(false);
+  };
+
+  const handleEditAddonSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAddon) return;
+    if (!addonName || addonPrice === undefined) {
+      setError("Todos los campos obligatorios deben ser completados.");
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+
+    const res = await updateAddonAction(editingAddon.id, {
+      name: addonName,
+      price: Number(addonPrice),
+    });
+
+    if (res.success) {
+      onRefresh();
+      setEditingAddon(null);
+    } else {
+      setError(res.error || "No se pudo actualizar el adicional.");
+    }
+    setSubmitting(false);
+  };
+
+  const handleDeleteAddon = async (id: string) => {
+    if (!confirm("¿Estás seguro de que deseas eliminar este servicio adicional?")) {
+      return;
+    }
+    setError("");
+    const res = await deleteAddonAction(id);
+    if (res.success) {
+      onRefresh();
+    } else {
+      setError(res.error || "No se pudo eliminar el adicional.");
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-serif font-light text-[#1C1B19]">Catálogo de Servicios</h2>
+          <h2 className="text-2xl font-serif font-light text-[#1C1B19]">
+            {activeSubTab === "services" ? "Catálogo de Servicios" : "Servicios Adicionales"}
+          </h2>
           <p className="text-xs text-[#7C766E] font-light mt-1">
             Los cambios se reflejarán inmediatamente en la Landing y en la página pública de reservas.
           </p>
         </div>
+        {activeSubTab === "services" ? (
+          <button
+            onClick={handleOpenAdd}
+            className="flex items-center gap-1.5 px-5 py-2.5 bg-[#1C1B19] text-[#F9F6F0] hover:bg-[#C5A880] hover:text-[#1C1B19] text-xs uppercase tracking-widest font-semibold rounded-full transition-all duration-300 shadow cursor-pointer"
+          >
+            <Plus size={14} /> Agregar Servicio
+          </button>
+        ) : (
+          <button
+            onClick={handleOpenAddAddon}
+            className="flex items-center gap-1.5 px-5 py-2.5 bg-[#1C1B19] text-[#F9F6F0] hover:bg-[#C5A880] hover:text-[#1C1B19] text-xs uppercase tracking-widest font-semibold rounded-full transition-all duration-300 shadow cursor-pointer"
+          >
+            <Plus size={14} /> Agregar Adicional
+          </button>
+        )}
+      </div>
+
+      {/* Selector de Pestañas Secundario */}
+      <div className="flex border-b border-[#EAE5DB]/60 gap-6">
         <button
-          onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-5 py-2.5 bg-[#1C1B19] text-[#F9F6F0] hover:bg-[#C5A880] hover:text-[#1C1B19] text-xs uppercase tracking-widest font-semibold rounded-full transition-all duration-300 shadow cursor-pointer"
+          onClick={() => setActiveSubTab("services")}
+          className={`pb-3 text-xs uppercase tracking-wider font-semibold border-b-2 transition-all cursor-pointer ${
+            activeSubTab === "services"
+              ? "border-[#C5A880] text-[#1C1B19]"
+              : "border-transparent text-[#7C766E] hover:text-[#1C1B19]"
+          }`}
         >
-          <Plus size={14} /> Agregar Servicio
+          Servicios Principales
+        </button>
+        <button
+          onClick={() => setActiveSubTab("addons")}
+          className={`pb-3 text-xs uppercase tracking-wider font-semibold border-b-2 transition-all cursor-pointer ${
+            activeSubTab === "addons"
+              ? "border-[#C5A880] text-[#1C1B19]"
+              : "border-transparent text-[#7C766E] hover:text-[#1C1B19]"
+          }`}
+        >
+          Servicios Adicionales
         </button>
       </div>
 
@@ -132,7 +264,8 @@ export default function ServicesCrud({ services, onRefresh }: ServicesCrudProps)
       )}
 
       {/* Services List Table */}
-      <div className="bg-white rounded-xl border border-[#EAE5DB] shadow-sm overflow-hidden">
+      {activeSubTab === "services" && (
+        <div className="bg-white rounded-xl border border-[#EAE5DB] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -192,6 +325,64 @@ export default function ServicesCrud({ services, onRefresh }: ServicesCrudProps)
           </table>
         </div>
       </div>
+      )}
+
+      {/* Addons List Table */}
+      {activeSubTab === "addons" && (
+        <div className="bg-white rounded-xl border border-[#EAE5DB] shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#EAE5DB] bg-[#F9F6F0]/40 text-[10px] uppercase tracking-widest text-[#7C766E] font-semibold">
+                  <th className="py-4 px-6">Adicional</th>
+                  <th className="py-4 px-6">Precio base</th>
+                  <th className="py-4 px-6 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAE5DB]/40 text-sm">
+                {addons.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="py-10 text-center text-[#7C766E] font-light">
+                      No hay servicios adicionales registrados.
+                    </td>
+                  </tr>
+                ) : (
+                  addons.map((addon) => (
+                    <tr key={addon.id} className="hover:bg-[#F9F6F0]/20 transition-colors">
+                      <td className="py-4 px-6">
+                        <div className="font-semibold text-[#1C1B19]">{addon.name}</div>
+                      </td>
+                      <td className="py-4 px-6">
+                        <div className="font-semibold text-[#1C1B19] font-serif text-sm">
+                          {formatCLP(addon.price)}
+                        </div>
+                      </td>
+                      <td className="py-4 px-6 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleOpenEditAddon(addon)}
+                            className="p-1.5 border border-[#EAE5DB] text-[#7C766E] hover:text-[#1C1B19] hover:bg-[#F9F6F0] rounded-lg transition-colors cursor-pointer"
+                            title="Editar adicional"
+                          >
+                            <Edit size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteAddon(addon.id)}
+                            className="p-1.5 border border-[#EAE5DB] text-red-600 hover:text-white hover:bg-red-600 rounded-lg transition-colors cursor-pointer"
+                            title="Eliminar adicional"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Modal */}
       {(isAdding || editingService) && (
@@ -277,6 +468,83 @@ export default function ServicesCrud({ services, onRefresh }: ServicesCrudProps)
                   onClick={() => {
                     setIsAdding(false);
                     setEditingService(null);
+                  }}
+                  className="px-4 py-2 border border-[#EAE5DB] text-xs uppercase tracking-widest font-semibold rounded-full hover:bg-[#F9F6F0] cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-[#1C1B19] text-[#F9F6F0] hover:bg-[#C5A880] hover:text-[#1C1B19] disabled:bg-[#EAE5DB] disabled:text-[#7C766E] text-xs uppercase tracking-widest font-bold rounded-full transition-all duration-300 shadow flex items-center gap-1 cursor-pointer"
+                >
+                  {submitting ? (
+                    <div className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                  ) : (
+                    <Check size={14} />
+                  )}
+                  Guardar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Addon Modal */}
+      {(isAddingAddon || editingAddon) && (
+        <div className="fixed inset-0 bg-[#1C1B19]/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
+          <div className="bg-white rounded-xl border border-[#EAE5DB] shadow-2xl w-full max-w-md flex flex-col">
+            <div className="p-6 border-b border-[#EAE5DB] flex justify-between items-center bg-[#F9F6F0]/40">
+              <h3 className="font-serif text-lg text-[#1C1B19]">
+                {isAddingAddon ? "Agregar Nuevo Adicional" : "Editar Adicional"}
+              </h3>
+              <button
+                onClick={() => {
+                  setIsAddingAddon(false);
+                  setEditingAddon(null);
+                }}
+                className="p-1 hover:bg-[#1C1B19]/5 rounded-full transition-colors cursor-pointer"
+              >
+                <X size={18} className="text-[#7C766E]" />
+              </button>
+            </div>
+
+            <form onSubmit={isAddingAddon ? handleAddAddonSubmit : handleEditAddonSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="text-[10px] uppercase tracking-widest text-[#7C766E] block mb-1 font-semibold">
+                  Nombre del Adicional *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={addonName}
+                  onChange={(e) => setAddonName(e.target.value)}
+                  placeholder="Ej. Diseño Francesa"
+                  className="w-full px-3 py-2 bg-[#F9F6F0]/40 border border-[#EAE5DB] rounded-lg text-sm focus:border-[#C5A880] focus:ring-1 focus:ring-[#C5A880] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase tracking-widest text-[#7C766E] block mb-1 font-semibold">
+                  Precio (CLP $) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={addonPrice}
+                  onChange={(e) => setAddonPrice(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-[#F9F6F0]/40 border border-[#EAE5DB] rounded-lg text-sm focus:border-[#C5A880] focus:ring-1 focus:ring-[#C5A880] outline-none font-mono"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-[#EAE5DB] pt-4 mt-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingAddon(false);
+                    setEditingAddon(null);
                   }}
                   className="px-4 py-2 border border-[#EAE5DB] text-xs uppercase tracking-widest font-semibold rounded-full hover:bg-[#F9F6F0] cursor-pointer"
                 >
